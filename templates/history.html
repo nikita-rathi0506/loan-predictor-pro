@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}History{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h4>Prediction History</h4>
+        </div>
+        <div class="card-body">
+            {% if predictions.items %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Date</th><th>Income</th><th>Loan Amount</th><th>Credit</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for pred in predictions.items %}
+                        <tr>
+                            <td>{{ pred.predicted_at.strftime('%Y-%m-%d') }}</td>
+                            <td>${{ "%.0f"|format(pred.applicant_income) }}</td>
+                            <td><strong>${{ "%.0f"|format(pred.prediction_amount) }}</strong></td>
+                            <td>{% if pred.credit_history == 1 %}Good{% else %}Poor{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>No predictions yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

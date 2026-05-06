@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row align-items-center">
+        <div class="col-lg-6 mb-4">
+            <h1 class="display-4 fw-bold mb-4" style="color: white;">
+                Get Your Loan Approved Faster
+            </h1>
+            <p class="lead mb-4" style="color: rgba(255,255,255,0.9);">
+                AI-powered loan prediction system that helps you understand your loan eligibility.
+            </p>
+            <div class="d-grid gap-3 d-sm-flex">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-5">
+                    <i class="fas fa-user-plus"></i> Get Started Free
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card bg-white p-4">
+                <h3 class="text-center mb-3">Quick Stats</h3>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <i class="fas fa-smile fa-3x" style="color: #10b981;"></i>
+                        <h4>98%</h4>
+                        <p>Accuracy</p>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-clock fa-3x" style="color: #667eea;"></i>
+                        <h4>5s</h4>
+                        <p>Response</p>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-users fa-3x" style="color: #764ba2;"></i>
+                        <h4>10K+</h4>
+                        <p>Users</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

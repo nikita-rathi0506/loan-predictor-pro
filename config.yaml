@@ -1,0 +1,16 @@
+project: 
+  name: "Loan Amount Prediction" 
+  version: "1.0.0" 
+ 
+data: 
+  raw_data_path: "datasets/train.csv" 
+  test_data_path: "datasets/test.csv" 
+ 
+model: 
+  type: "RandomForestRegressor" 
+  random_state: 42 
+  test_size: 0.2 
+ 
+training: 
+  cv_folds: 5 
+  scoring: "neg_mean_squared_error" 
