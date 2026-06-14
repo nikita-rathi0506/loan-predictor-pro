@@ -2,257 +2,69 @@
 
 {% block title %}Dashboard{% endblock %}
 
-{% block extra_css %}
-<style>
-    .dashboard-container {
-        min-height: 100vh;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 30px 0;
-    }
-    
-    .welcome-card {
-        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        border-radius: 20px;
-        padding: 30px;
-        color: white;
-        margin-bottom: 30px;
-        box-shadow: 0 15px 35px rgba(0,0,0,0.2);
-    }
-    
-    .stat-card {
-        background: white;
-        border-radius: 20px;
-        padding: 25px;
-        text-align: center;
-        transition: transform 0.3s, box-shadow 0.3s;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        position: relative;
-        overflow: hidden;
-    }
-    
-    .stat-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-    }
-    
-    .stat-icon {
-        font-size: 55px;
-        margin-bottom: 15px;
-        display: inline-block;
-    }
-    
-    .stat-number {
-        font-size: 48px;
-        font-weight: bold;
-        color: #333;
-        margin: 10px 0;
-    }
-    
-    .stat-label {
-        color: #666;
-        font-size: 14px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        font-weight: 600;
-    }
-    
-    .stat-sub {
-        font-size: 12px;
-        color: #999;
-        margin-top: 8px;
-    }
-    
-    /* Card specific colors */
-    .card-predictions .stat-icon { color: #667eea; }
-    .card-loan .stat-icon { color: #10b981; }
-    .card-accuracy .stat-icon { color: #f59e0b; }
-    
-    .recent-card {
-        background: white;
-        border-radius: 20px;
-        padding: 25px;
-        margin-top: 30px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    }
-    
-    .recent-card h4 {
-        color: #667eea;
-        margin-bottom: 20px;
-        font-weight: bold;
-    }
-    
-    .empty-state {
-        text-align: center;
-        padding: 60px 20px;
-        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-        border-radius: 15px;
-    }
-    
-    .empty-state i {
-        font-size: 64px;
-        color: #667eea;
-        margin-bottom: 20px;
-    }
-    
-    .btn-gradient {
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        color: white;
-        border: none;
-        padding: 12px 30px;
-        border-radius: 30px;
-        font-weight: bold;
-        margin: 5px;
-        transition: transform 0.3s;
-        text-decoration: none;
-        display: inline-block;
-    }
-    
-    .btn-gradient:hover {
-        transform: scale(1.05);
-        color: white;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-    }
-    
-    .btn-outline-gradient {
-        background: transparent;
-        border: 2px solid #667eea;
-        color: #667eea;
-        padding: 12px 30px;
-        border-radius: 30px;
-        font-weight: bold;
-        margin: 5px;
-        transition: all 0.3s;
-        text-decoration: none;
-        display: inline-block;
-    }
-    
-    .btn-outline-gradient:hover {
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        color: white;
-        border-color: transparent;
-    }
-    
-    .action-buttons {
-        margin-top: 20px;
-        display: flex;
-        justify-content: center;
-        gap: 15px;
-        flex-wrap: wrap;
-    }
-    
-    .member-badge {
-        background: rgba(255,255,255,0.2);
-        padding: 5px 15px;
-        border-radius: 20px;
-        display: inline-block;
-        margin-top: 10px;
-    }
-    
-    .floating-icon {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        font-size: 80px;
-        opacity: 0.08;
-        pointer-events: none;
-    }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="dashboard-container">
-    <div class="container">
-        <!-- Welcome Card -->
-        <div class="welcome-card">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h1 style="font-size: 2.5rem;">
-                        <i class="fas fa-hand-peace"></i> Welcome, {{ current_user.username }}!
-                    </h1>
-                    <p class="lead mb-0">Ready to check your loan eligibility? Let's get started!</p>
-                    <div class="member-badge">
-                        <i class="fas fa-calendar-alt"></i> Member since {{ current_user.created_at.strftime('%B %Y') }}
-                    </div>
-                </div>
-                <div class="col-md-4 text-center">
-                    <i class="fas fa-chart-line" style="font-size: 80px; opacity: 0.8;"></i>
+<div class="container mt-4">
+    <div class="card bg-primary text-white mb-4">
+        <div class="card-body">
+            <h2>Welcome, {{ current_user.username }}!</h2>
+            <p>Ready to check your loan eligibility? Let's get started!</p>
+            <small>Member since {{ current_user.created_at.strftime('%B %Y') }}</small>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h1 class="display-4">{{ total_predictions }}</h1>
+                    <p class="text-muted">TOTAL PREDICTIONS</p>
+                    {% if total_predictions == 0 %}
+                    <small class="text-warning">Make your first prediction!</small>
+                    {% else %}
+                    <small class="text-success">Keep going!</small>
+                    {% endif %}
                 </div>
             </div>
         </div>
-        
-        <!-- Statistics Cards with Enhanced Icons -->
-        <div class="row g-4">
-            <!-- Card 1: Total Predictions with 🔢 symbol -->
-            <div class="col-md-4">
-                <div class="stat-card card-predictions">
-                    <div class="stat-icon">
-                        🔢 📊 📈
-                    </div>
-                    <div class="stat-number">{{ total_predictions }}</div>
-                    <div class="stat-label">TOTAL PREDICTIONS</div>
-                    <div class="stat-sub">
-                        {% if total_predictions == 0 %}
-                        ⚡ Make your first prediction!
-                        {% else %}
-                        🎯 Keep going!
-                        {% endif %}
-                    </div>
-                    <div class="floating-icon">📊</div>
-                </div>
-            </div>
-            
-            <!-- Card 2: Average Loan with 💰 symbol -->
-            <div class="col-md-4">
-                <div class="stat-card card-loan">
-                    <div class="stat-icon">
-                        💰 💵 💎
-                    </div>
-                    <div class="stat-number">${{ "%.0f"|format(avg_loan) }}</div>
-                    <div class="stat-label">AVERAGE LOAN AMOUNT</div>
-                    <div class="stat-sub">
-                        {% if avg_loan == 0 %}
-                        📝 Complete a prediction to see
-                        {% else %}
-                        🚀 Great progress!
-                        {% endif %}
-                    </div>
-                    <div class="floating-icon">💰</div>
-                </div>
-            </div>
-            
-            <!-- Card 3: Model Accuracy with 🤖 symbol -->
-            <div class="col-md-4">
-                <div class="stat-card card-accuracy">
-                    <div class="stat-icon">
-                        🤖 ⚡ 🎯
-                    </div>
-                    <div class="stat-number">98%</div>
-                    <div class="stat-label">MODEL ACCURACY</div>
-                    <div class="stat-sub">
-                        ✅ Powered by Random Forest AI
-                    </div>
-                    <div class="floating-icon">🤖</div>
+        <div class="col-md-4 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h1 class="display-4">${{ "%.0f"|format(avg_loan) }}</h1>
+                    <p class="text-muted">AVERAGE LOAN AMOUNT</p>
+                    {% if avg_loan == 0 %}
+                    <small class="text-warning">Complete a prediction to see</small>
+                    {% else %}
+                    <small class="text-success">Great progress!</small>
+                    {% endif %}
                 </div>
             </div>
         </div>
-        
-        <!-- Recent Predictions Card -->
-        <div class="recent-card">
-            <h4>
-                <i class="fas fa-clock" style="color: #667eea;"></i> 
-                📋 Recent Predictions
-            </h4>
-            
+        <div class="col-md-4 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h1 class="display-4">98%</h1>
+                    <p class="text-muted">MODEL ACCURACY</p>
+                    <small>Powered by Random Forest AI</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h4>Recent Predictions</h4>
+        </div>
+        <div class="card-body">
             {% if predictions %}
             <div class="table-responsive">
-                <table class="table table-hover">
+                <table class="table table-bordered">
                     <thead>
                         <tr>
-                            <th>📅 Date</th>
-                            <th>💰 Income</th>
-                            <th>👥 Co-applicant</th>
-                            <th>⭐ Credit</th>
-                            <th>🏦 Loan Amount</th>
+                            <th>Date</th>
+                            <th>Income</th>
+                            <th>Co-applicant</th>
+                            <th>Credit</th>
+                            <th>Loan Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -262,52 +74,37 @@
                             <td>${{ "%.0f"|format(pred.applicant_income) }}</td>
                             <td>${{ "%.0f"|format(pred.coapplicant_income) }}</td>
                             <td>
-                                {% if pred.credit_history == 1 %}
-                                <span class="badge bg-success">✅ Good</span>
+                                {% if pred.credit_score > 0.6 %}
+                                <span class="badge bg-success">Good</span>
                                 {% else %}
-                                <span class="badge bg-danger">❌ Poor</span>
+                                <span class="badge bg-warning">Fair</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <strong class="text-success">💰 ${{ "%.0f"|format(pred.prediction_amount) }}</strong>
-                            </td>
+                            <td><strong>${{ "%.0f"|format(pred.prediction_amount) }}</strong></td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
             {% else %}
-            <div class="empty-state">
-                <i class="fas fa-chart-line"></i>
-                <h3>📭 No Predictions Yet!</h3>
-                <p class="text-muted">Your loan predictions will appear here once you make your first prediction.</p>
-                <a href="{{ url_for('predict') }}" class="btn-gradient">
-                    ✨ Make Your First Prediction ✨
-                </a>
+            <div class="text-center py-5">
+                <i class="fas fa-chart-line fa-4x text-muted mb-3"></i>
+                <h4>No Predictions Yet!</h4>
+                <p>Your loan predictions will appear here once you make your first prediction.</p>
+                <a href="{{ url_for('predict') }}" class="btn btn-primary">Make Your First Prediction</a>
             </div>
             {% endif %}
         </div>
-        
-        <!-- Action Buttons -->
-        <div class="action-buttons">
-            <a href="{{ url_for('predict') }}" class="btn-gradient">
-                🚀 New Prediction
-            </a>
-            <a href="{{ url_for('history') }}" class="btn-outline-gradient">
-                📜 View Full History
-            </a>
-        </div>
-        
-        <!-- Tips Section -->
-        <div class="row mt-5">
-            <div class="col-12">
-                <div class="alert alert-info" style="border-radius: 15px; background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); border: none;">
-                    <i class="fas fa-lightbulb"></i> <strong>💡 Pro Tip:</strong> 
-                    Maintaining a good credit history increases your loan amount by up to 25%! 
-                    <i class="fas fa-smile-wink"></i>
-                </div>
-            </div>
-        </div>
+    </div>
+    
+    <div class="mt-3 text-center">
+        <a href="{{ url_for('predict') }}" class="btn btn-primary">New Prediction</a>
+        <a href="{{ url_for('history') }}" class="btn btn-secondary">View Full History</a>
+    </div>
+    
+    <div class="alert alert-info mt-3">
+        <i class="fas fa-lightbulb"></i> <strong>Pro Tip:</strong> 
+        Maintaining a good credit history increases your loan amount by up to 25%!
     </div>
 </div>
 {% endblock %}

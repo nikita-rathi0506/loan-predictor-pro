@@ -1,11 +1,12 @@
 # app_complete.py - Complete Loan Prediction Website (FIXED)
-from flask import Flask, render_template, request, redirect, url_for, flash, session, send_file
+from flask import Flask, render_template, request, redirect, url_for, flash, session, send_file, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 import joblib
 import numpy as np
+import pandas as pd
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
@@ -13,6 +14,8 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 import io
 import os
+import warnings
+warnings.filterwarnings('ignore')
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -35,10 +38,10 @@ try:
     model = joblib.load('models/best_loan_model.pkl')
     scaler = joblib.load('models/scaler.pkl')
     model_loaded = True
-    print(" Model loaded successfully!")
+    print("✅ Model loaded successfully!")
 except Exception as e:
-    print(f" Model not loaded: {e}")
-    print("Please run: python train_model_fixed.py first")
+    print(f"❌ Model not loaded: {e}")
+    print("Please run: py train_fixed.py first")
 
 # Database Models
 class User(UserMixin, db.Model):
@@ -57,7 +60,7 @@ class Prediction(db.Model):
     prediction_amount = db.Column(db.Float, nullable=False)
     applicant_income = db.Column(db.Float)
     coapplicant_income = db.Column(db.Float)
-    credit_history = db.Column(db.Float)
+    credit_score = db.Column(db.Float)  # Changed from credit_history
     loan_term = db.Column(db.Integer)
     dependents = db.Column(db.Integer)
     property_area = db.Column(db.String(50))
@@ -79,11 +82,39 @@ class Feedback(db.Model):
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+def predict_credit_score(applicant_income, coapplicant_income, education, self_employed, loan_term):
+    """Predict credit score based on financial factors"""
+    # Simple credit score prediction model (0-1 scale)
+    base_score = 0.7
+    # Higher income = better credit
+    total_income = applicant_income + coapplicant_income
+    if total_income > 10000:
+        base_score += 0.15
+    elif total_income > 5000:
+        base_score += 0.08
+    elif total_income > 2000:
+        base_score += 0.03
+    
+    # Graduates have better credit typically
+    if education == 'Graduate':
+        base_score += 0.05
+    
+    # Self-employed slightly lower
+    if self_employed == 'Yes':
+        base_score -= 0.05
+    
+    # Longer loan terms indicate stability
+    if loan_term > 300:
+        base_score += 0.03
+    
+    # Ensure within 0-1 range
+    return min(0.95, max(0.3, round(base_score, 2)))
+
 def predict_loan(data):
     """Make prediction using ML model"""
     gender = 1 if data['gender'] == 'Male' else 0
     married = 1 if data['married'] == 'Yes' else 0
-    dependents = int(data['dependents'])
+    dependents = int(data['dependents']) if data['dependents'] != '3+' else 3
     education = 1 if data['education'] == 'Graduate' else 0
     self_employed = 1 if data['self_employed'] == 'Yes' else 0
     property_map = {'Urban': 2, 'Semiurban': 1, 'Rural': 0}
@@ -91,7 +122,12 @@ def predict_loan(data):
     applicant_income = float(data['applicant_income'])
     coapplicant_income = float(data['coapplicant_income'])
     loan_term = float(data['loan_term'])
-    credit_history = float(data['credit_history'])
+    
+    # PREDICT credit score instead of asking user
+    credit_history = predict_credit_score(
+        applicant_income, coapplicant_income, 
+        data['education'], data['self_employed'], loan_term
+    )
     
     total_income = applicant_income + coapplicant_income
     income_per_person = total_income / (dependents + 1)
@@ -105,41 +141,14 @@ def predict_loan(data):
     input_scaled = scaler.transform(input_data)
     prediction = model.predict(input_scaled)[0]
     
-    return round(prediction, 2), total_income
+    return round(prediction, 2), total_income, credit_history
 
 def generate_pdf_report(prediction_data):
-    """Generate PDF report with safe number conversion"""
+    """Generate PDF report"""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
     styles = getSampleStyleSheet()
     story = []
-    
-    # Safe value extraction function
-    def safe_float(value, default=0):
-        try:
-            return float(value) if value else default
-        except (ValueError, TypeError):
-            return default
-    
-    def safe_str(value, default=''):
-        try:
-            return str(value) if value else default
-        except (ValueError, TypeError):
-            return default
-    
-    # Convert all values safely
-    applicant_income = safe_float(prediction_data.get('applicant_income'))
-    coapplicant_income = safe_float(prediction_data.get('coapplicant_income'))
-    total_income = safe_float(prediction_data.get('total_income'))
-    prediction_amount = safe_float(prediction_data.get('prediction_amount'))
-    loan_term = safe_str(prediction_data.get('loan_term', '360'))
-    dependents = safe_str(prediction_data.get('dependents', '0'))
-    property_area = safe_str(prediction_data.get('property_area', 'Urban'))
-    credit_history = safe_str(prediction_data.get('credit_history', '0'))
-    gender = safe_str(prediction_data.get('gender', 'Male'))
-    married = safe_str(prediction_data.get('married', 'No'))
-    education = safe_str(prediction_data.get('education', 'Graduate'))
-    self_employed = safe_str(prediction_data.get('self_employed', 'No'))
     
     # Title
     title_style = ParagraphStyle('CustomTitle', parent=styles['Heading1'], fontSize=24, 
@@ -152,18 +161,18 @@ def generate_pdf_report(prediction_data):
     # Applicant Information Table
     data = [
         ['Parameter', 'Value'],
-        ['Gender', gender],
-        ['Marital Status', married],
-        ['Dependents', dependents],
-        ['Education', education],
-        ['Self Employed', self_employed],
-        ['Property Area', property_area],
-        ['Applicant Income', f"${applicant_income:,.2f}"],
-        ['Co-applicant Income', f"${coapplicant_income:,.2f}"],
-        ['Total Income', f"${total_income:,.2f}"],
-        ['Credit History', 'Good' if credit_history == '1' else 'Poor'],
-        ['Loan Term', f"{loan_term} months"],
-        ['Predicted Loan Amount', f"${prediction_amount:,.2f}"]
+        ['Gender', prediction_data.get('gender', 'N/A')],
+        ['Marital Status', prediction_data.get('married', 'N/A')],
+        ['Dependents', str(prediction_data.get('dependents', 'N/A'))],
+        ['Education', prediction_data.get('education', 'N/A')],
+        ['Self Employed', prediction_data.get('self_employed', 'N/A')],
+        ['Property Area', prediction_data.get('property_area', 'N/A')],
+        ['Applicant Income', f"${prediction_data.get('applicant_income', 0):,.2f}"],
+        ['Co-applicant Income', f"${prediction_data.get('coapplicant_income', 0):,.2f}"],
+        ['Total Income', f"${prediction_data.get('total_income', 0):,.2f}"],
+        ['Credit Score', f"{prediction_data.get('credit_score', 0) * 100:.0f}/100"],
+        ['Loan Term', f"{prediction_data.get('loan_term', 360)} months"],
+        ['Predicted Loan Amount', f"${prediction_data.get('prediction_amount', 0):,.2f}"]
     ]
     
     table = Table(data, colWidths=[2*inch, 3*inch])
@@ -172,7 +181,6 @@ def generate_pdf_report(prediction_data):
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
         ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 14),
         ('GRID', (0, 0), (-1, -1), 1, colors.black)
     ]))
     story.append(table)
@@ -181,10 +189,13 @@ def generate_pdf_report(prediction_data):
     story.append(Spacer(1, 12))
     story.append(Paragraph("Recommendations", styles['Heading2']))
     
-    if credit_history == '1':
-        story.append(Paragraph("✓ Good credit history - You qualify for competitive rates", styles['Normal']))
+    credit_score = prediction_data.get('credit_score', 0.5)
+    if credit_score > 0.7:
+        story.append(Paragraph("✓ Excellent credit score - You qualify for best rates", styles['Normal']))
+    elif credit_score > 0.5:
+        story.append(Paragraph("✓ Good credit score - Competitive rates available", styles['Normal']))
     else:
-        story.append(Paragraph("⚠️ Poor credit history - Consider improving your credit score", styles['Normal']))
+        story.append(Paragraph("⚠️ Fair credit score - Consider improving for better rates", styles['Normal']))
     
     doc.build(story)
     buffer.seek(0)
@@ -198,8 +209,8 @@ def home():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        username = request.form['username']
-        password = request.form['password']
+        username = request.form.get('username')
+        password = request.form.get('password')
         user = User.query.filter_by(username=username).first()
         
         if user and check_password_hash(user.password_hash, password):
@@ -214,9 +225,9 @@ def login():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        username = request.form['username']
-        email = request.form['email']
-        password = request.form['password']
+        username = request.form.get('username')
+        email = request.form.get('email')
+        password = request.form.get('password')
         
         if User.query.filter_by(username=username).first():
             flash('Username already exists', 'danger')
@@ -258,28 +269,32 @@ def predict():
     if request.method == 'POST':
         try:
             data = {
-                'gender': request.form['gender'],
-                'married': request.form['married'],
-                'dependents': request.form['dependents'],
-                'education': request.form['education'],
-                'self_employed': request.form['self_employed'],
-                'property_area': request.form['property_area'],
-                'applicant_income': request.form['applicant_income'],
-                'coapplicant_income': request.form['coapplicant_income'],
-                'loan_term': request.form['loan_term'],
-                'credit_history': request.form['credit_history']
+                'gender': request.form.get('gender'),
+                'married': request.form.get('married'),
+                'dependents': request.form.get('dependents'),
+                'education': request.form.get('education'),
+                'self_employed': request.form.get('self_employed'),
+                'property_area': request.form.get('property_area'),
+                'applicant_income': request.form.get('applicant_income'),
+                'coapplicant_income': request.form.get('coapplicant_income'),
+                'loan_term': request.form.get('loan_term')
             }
             
-            prediction, total_income = predict_loan(data)
+            # Validate required fields
+            if not all(data.values()):
+                flash('Please fill in all fields', 'danger')
+                return render_template('predict.html')
+            
+            prediction, total_income, credit_score = predict_loan(data)
             
             new_prediction = Prediction(
                 user_id=current_user.id,
                 prediction_amount=float(prediction),
                 applicant_income=float(data['applicant_income']),
                 coapplicant_income=float(data['coapplicant_income']),
-                credit_history=float(data['credit_history']),
+                credit_score=float(credit_score),
                 loan_term=int(data['loan_term']),
-                dependents=int(data['dependents']),
+                dependents=int(data['dependents']) if data['dependents'] != '3+' else 3,
                 property_area=data['property_area'],
                 gender=data['gender'],
                 married=data['married'],
@@ -289,21 +304,21 @@ def predict():
             db.session.add(new_prediction)
             db.session.commit()
             
-            # Store in session as numbers
+            # Store in session
             session['last_prediction'] = {
                 'id': new_prediction.id,
                 'prediction_amount': float(prediction),
                 'total_income': float(total_income),
+                'credit_score': float(credit_score),
                 'gender': data['gender'],
                 'married': data['married'],
-                'dependents': int(data['dependents']),
+                'dependents': data['dependents'],
                 'education': data['education'],
                 'self_employed': data['self_employed'],
                 'property_area': data['property_area'],
                 'applicant_income': float(data['applicant_income']),
                 'coapplicant_income': float(data['coapplicant_income']),
-                'loan_term': int(data['loan_term']),
-                'credit_history': data['credit_history']
+                'loan_term': int(data['loan_term'])
             }
             
             flash(f'Prediction successful! Loan amount: ${prediction:,.2f}', 'success')
@@ -311,6 +326,7 @@ def predict():
             
         except Exception as e:
             flash(f'Error making prediction: {str(e)}', 'danger')
+            return render_template('predict.html')
     
     return render_template('predict.html')
 
@@ -332,13 +348,6 @@ def download_report():
         flash('No prediction found. Please make a prediction first.', 'warning')
         return redirect(url_for('predict'))
     
-    pred_id = prediction_data.get('id')
-    if pred_id:
-        pred = Prediction.query.get(pred_id)
-        if pred:
-            pred.report_generated = True
-            db.session.commit()
-    
     pdf_buffer = generate_pdf_report(prediction_data)
     
     return send_file(
@@ -347,23 +356,6 @@ def download_report():
         download_name=f"loan_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf",
         mimetype='application/pdf'
     )
-
-@app.route('/feedback', methods=['POST'])
-@login_required
-def submit_feedback():
-    rating = request.form.get('rating')
-    comment = request.form.get('comment')
-    
-    feedback = Feedback(
-        user_id=current_user.id,
-        rating=int(rating) if rating else None,
-        comment=comment
-    )
-    db.session.add(feedback)
-    db.session.commit()
-    
-    flash('Thank you for your feedback!', 'success')
-    return redirect(url_for('dashboard'))
 
 @app.route('/history')
 @login_required
@@ -393,15 +385,15 @@ with app.app_context():
         )
         db.session.add(admin)
         db.session.commit()
-        print(" Admin user created: username='admin', password='admin123'")
+        print("✅ Admin user created: username='admin', password='admin123'")
 
 if __name__ == '__main__':
     print("="*60)
-    print(" LOAN PREDICTION WEBSITE")
+    print("🏦 LOAN PREDICTION WEBSITE")
     print("="*60)
-    print(f" Model loaded: {model_loaded}")
-    print("\n Open your browser and go to: http://127.0.0.1:5000")
-    print(" Default admin login: username='admin', password='admin123'")
-    print(" Press Ctrl+C to stop the server")
+    print(f"✅ Model loaded: {model_loaded}")
+    print("\n🌐 Open your browser and go to: http://127.0.0.1:5000")
+    print("🔑 Default login: username='admin', password='admin123'")
+    print("⚠️  Press Ctrl+C to stop the server")
     print("="*60)
     app.run(debug=True, host='127.0.0.1', port=5000)

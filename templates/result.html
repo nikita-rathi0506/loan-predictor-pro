@@ -2,182 +2,93 @@
 
 {% block title %}Prediction Result{% endblock %}
 
-{% block extra_css %}
-<style>
-    .result-container {
-        min-height: 100vh;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 30px 0;
-    }
-    .result-card {
-        background: white;
-        border-radius: 25px;
-        padding: 30px;
-        box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-    }
-    .loan-amount-box {
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        border-radius: 20px;
-        padding: 30px;
-        text-align: center;
-        margin: 20px 0;
-    }
-    .section-title {
-        color: #667eea;
-        margin: 20px 0 15px 0;
-        padding-bottom: 10px;
-        border-bottom: 2px solid #e0e0e0;
-    }
-    .detail-table {
-        background: #f8f9fa;
-        border-radius: 15px;
-        padding: 15px;
-    }
-    .analysis-box {
-        background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
-        border-radius: 15px;
-        padding: 20px;
-        margin-top: 20px;
-    }
-    .recommendation-box {
-        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-        border-radius: 15px;
-        padding: 20px;
-        margin-top: 20px;
-    }
-    .credit-good {
-        background: #10b981;
-        color: white;
-        padding: 5px 15px;
-        border-radius: 20px;
-        display: inline-block;
-    }
-    .credit-poor {
-        background: #ef4444;
-        color: white;
-        padding: 5px 15px;
-        border-radius: 20px;
-        display: inline-block;
-    }
-    .btn-download {
-        background: #10b981;
-        color: white;
-        border: none;
-        padding: 12px 25px;
-        border-radius: 30px;
-        font-weight: bold;
-        margin: 5px;
-        text-decoration: none;
-        display: inline-block;
-    }
-    .btn-download:hover {
-        background: #059669;
-        color: white;
-    }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="result-container">
-    <div class="container">
-        <div class="result-card">
-            
-            <div class="text-center">
-                <i class="fas fa-check-circle fa-4x" style="color: #10b981;"></i>
-                <h2 class="mt-2"> Prediction Complete!</h2>
-                <p class="text-muted">Your loan assessment has been generated successfully</p>
-            </div>
-            
-            <div class="loan-amount-box">
-                <h5 class="text-white opacity-75"> Your Predicted Loan Amount</h5>
-                <h1 class="text-white display-2 fw-bold">${{ "%.2f"|format(prediction.prediction_amount|float) }}</h1>
-                <p class="text-white mt-2"><i class="fas fa-clock"></i> Generated just now</p>
-            </div>
-            
-            <div class="row">
-                <div class="col-md-6">
-                    <h5 class="section-title"><i class="fas fa-user-circle"></i> Applicant Details</h5>
-                    <div class="detail-table">
-                        <table class="table table-borderless">
-                            <tr><th>Gender:</th><td>{{ prediction.gender }}</td></tr>
-                            <tr><th>Married:</th><td>{{ prediction.married }}</td></tr>
-                            <tr><th>Dependents:</th><td>{{ prediction.dependents }}</td></tr>
-                            <tr><th>Education:</th><td>{{ prediction.education }}</td></tr>
-                            <tr><th>Self Employed:</th><td>{{ prediction.self_employed }}</td></tr>
-                            <tr><th>Property Area:</th><td>{{ prediction.property_area }}</td></tr>
-                        </table>
-                    </div>
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-success text-white text-center">
+                    <h4>Prediction Complete!</h4>
+                    <p>Your loan assessment has been generated successfully</p>
                 </div>
-                
-                <div class="col-md-6">
-                    <h5 class="section-title"><i class="fas fa-chart-line"></i> Financial Details</h5>
-                    <div class="detail-table">
-                        <table class="table table-borderless">
-                            <tr><th>Applicant Income:</th><td>${{ "%.2f"|format(prediction.applicant_income|float) }}</td></tr>
-                            <tr><th>Co-applicant Income:</th><td>${{ "%.2f"|format(prediction.coapplicant_income|float) }}</td></tr>
-                            <tr><th>Total Income:</th><td><strong>${{ "%.2f"|format(prediction.total_income|float) }}</strong></td></tr>
-                            <tr><th>Loan Term:</th><td>{{ prediction.loan_term }} months ({{ (prediction.loan_term|int / 12)|int }} years)</td></tr>
-                            <tr><th>Credit History:</th>
-                                <td>{% if prediction.credit_history == '1' %}<span class="credit-good"> Good Credit</span>{% else %}<span class="credit-poor"> Poor Credit</span>{% endif %}</td>
-                            </tr>
-                        </table>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h5>Your Predicted Loan Amount</h5>
+                        <h1 class="display-2 text-primary">${{ "%.2f"|format(prediction.prediction_amount) }}</h1>
+                        <p>Generated just now</p>
                     </div>
-                </div>
-            </div>
-            
-            <!-- Loan Analysis Section -->
-            <div class="analysis-box">
-                <h5><i class="fas fa-chart-bar"></i> Loan Analysis</h5>
-                <div class="row mt-3">
-                    <div class="col-md-4">
-                        <div class="text-center">
-                            <small class="text-muted">Loan-to-Income Ratio</small>
-                            <h4 class="text-primary">{{ "%.2f"|format(prediction.prediction_amount|float / prediction.total_income|float) }}x</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Applicant Details</h5>
+                            <table class="table table-bordered">
+                                <tr><th>Gender:</th><td>{{ prediction.gender }}</td></tr>
+                                <tr><th>Married:</th><td>{{ prediction.married }}</td></tr>
+                                <tr><th>Dependents:</th><td>{{ prediction.dependents }}</td></tr>
+                                <tr><th>Education:</th><td>{{ prediction.education }}</td></tr>
+                                <tr><th>Self Employed:</th><td>{{ prediction.self_employed }}</td></tr>
+                                <tr><th>Property Area:</th><td>{{ prediction.property_area }}</td></tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Financial Details</h5>
+                            <table class="table table-bordered">
+                                <tr><th>Applicant Income:</th><td>${{ "%.2f"|format(prediction.applicant_income) }}</td></tr>
+                                <tr><th>Co-applicant Income:</th><td>${{ "%.2f"|format(prediction.coapplicant_income) }}</td></tr>
+                                <tr><th>Total Income:</th><td><strong>${{ "%.2f"|format(prediction.total_income) }}</strong></td></tr>
+                                <tr><th>Loan Term:</th><td>{{ prediction.loan_term }} months ({{ (prediction.loan_term|int / 12)|int }} years)</td></tr>
+                                <tr>
+                                    <th>Credit History:</th>
+                                    <td>
+                                        {% if prediction.credit_score > 0.6 %}
+                                        <span class="badge bg-success">Good Credit</span>
+                                        {% else %}
+                                        <span class="badge bg-warning">Fair Credit</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="text-center">
-                            <small class="text-muted">Monthly Payment</small>
-                            <h4 class="text-success">${{ "%.2f"|format(prediction.prediction_amount|float / prediction.loan_term|int) }}</h4>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-4 text-center">
+                            <div class="border p-3 rounded">
+                                <small>Loan-to-Income Ratio</small>
+                                <h4>{{ "%.2f"|format(prediction.prediction_amount / prediction.total_income) }}x</h4>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="border p-3 rounded">
+                                <small>Monthly Payment</small>
+                                <h4>${{ "%.2f"|format(prediction.prediction_amount / prediction.loan_term) }}</h4>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="border p-3 rounded">
+                                <small>Annual Payment</small>
+                                <h4>${{ "%.2f"|format((prediction.prediction_amount / prediction.loan_term) * 12) }}</h4>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="text-center">
-                            <small class="text-muted">Annual Payment</small>
-                            <h4 class="text-info">${{ "%.2f"|format((prediction.prediction_amount|float / prediction.loan_term|int) * 12) }}</h4>
-                        </div>
+                    
+                    <div class="alert alert-success mt-3">
+                        <h5>Recommendations</h5>
+                        <ul>
+                            <li>Good credit history - You qualify for competitive interest rates</li>
+                            <li>Adding a co-applicant can increase loan amount by 10-15%</li>
+                            <li>Urban property areas typically get higher loan amounts</li>
+                            <li>Longer loan terms reduce monthly payments</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('download_report') }}" class="btn btn-success">Download PDF Report</a>
+                        <a href="{{ url_for('predict') }}" class="btn btn-primary">New Prediction</a>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Dashboard</a>
                     </div>
                 </div>
             </div>
-            
-            <!-- Recommendations Section -->
-            <div class="recommendation-box">
-                <h5><i class="fas fa-lightbulb"></i> Recommendations</h5>
-                <ul class="mt-3">
-                    {% if prediction.credit_history == '1' %}
-                    <li> Good credit history - You qualify for competitive rates</li>
-                    {% else %}
-                    <li> Poor credit history - Consider improving your credit score</li>
-                    {% endif %}
-                    <li> Adding a co-applicant can increase loan amount by 10-15%</li>
-                    <li> Urban property areas typically get higher loan amounts</li>
-                    <li> Longer loan terms reduce monthly payments</li>
-                </ul>
-            </div>
-            
-            <!-- Action Buttons -->
-            <div class="text-center mt-4">
-                <a href="{{ url_for('download_report') }}" class="btn-download">
-                    <i class="fas fa-file-pdf"></i> Download PDF Report
-                </a>
-                <a href="{{ url_for('predict') }}" class="btn btn-primary btn-lg mx-2">
-                    <i class="fas fa-plus-circle"></i> New Prediction
-                </a>
-                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-lg">
-                    <i class="fas fa-tachometer-alt"></i> Dashboard
-                </a>
-            </div>
-            
         </div>
     </div>
 </div>
