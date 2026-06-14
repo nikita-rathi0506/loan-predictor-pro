@@ -1,38 +1,11 @@
-# Python
 __pycache__/
-*.py[cod]
-*.so
-.Python
-env/
+*.pyc
+.venv/
 venv/
-ENV/
-.venv
-
-# Models (too large for GitHub)
-models/*.pkl
-models/*.joblib
-
-# Database
-*.db
-*.sqlite
-*.sqlite3
-
-# IDE
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# Logs
-logs/
+*.pkl
+*.joblib
+.env
 *.log
-
-# OS
 .DS_Store
-Thumbs.db
-
-# Reports
-reports/*.pdf
-
-# Instance folder
-instance/
